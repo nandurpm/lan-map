@@ -8,7 +8,7 @@
 |---|---|
 | Cached local discovery | Reads ARP/neighbor cache entries rather than active scanning. |
 | Device history | Stores first/last seen records in a local SQLite database. |
-| Topology report | Generates a self-contained interactive local HTML report with clickable device detail and filtering. |
+| Topology report | Generates a self-contained interactive local HTML report with clickable device detail, filtering, manufacturer grouping, and color legend. |
 | Metadata | Shows fields only when the cache or demo record exposes them; no latency/reachability probe is performed. |
 
 ## Local Linux and Windows use
@@ -22,6 +22,12 @@ Install **Node.js 22+** and pnpm. This is a portable local app, not a hosted ser
 | Serve a finished report locally | `./run-local.sh serve reports/lan --port=4045` | `run-local.cmd serve reports\lan --port=4045` |
 
 The report server binds only to `127.0.0.1`; open the printed localhost URL on the same laptop. It serves a completed report only and does not provide a remote discovery API.
+
+## Manufacturer colors and live report refresh
+
+Manufacturer labels are resolved **offline** from a small built-in MAC-prefix list. No MAC address is sent to an external lookup service. Unknown prefixes remain **Unknown manufacturer**; locally administered or randomized MAC addresses are labeled accordingly rather than attributed to a company.
+
+The report’s **Refresh this local report while open** control is optional and operates only while that browser tab remains open. Choose 15 seconds, 30 seconds, 1 minute, or 5 minutes. It reloads the completed `lan-map-report.json` file from the same localhost report directory, so it can display an updated report after you intentionally run another authorized `collect` command. It **does not** collect neighbors, scan the network, or start a background process.
 
 ## Validation
 

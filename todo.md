@@ -7,3 +7,5 @@
 - [x] Validate the application, create a private GitHub repository, and push the completed project.
 - [x] Create parent directories for user-selected local SQLite paths before opening LAN Map storage.
 - [x] Correct package-script report-server option forwarding and verify selected localhost ports.
+- [x] Group and color-code topology devices by locally resolved MAC manufacturer, with an explicit unknown/withheld fallback.
+- [x] Add an opt-in live-refresh control with a configurable interval and preserve cached-neighbor-only collection boundaries.
