@@ -1,0 +1,6 @@
+import assert from"node:assert/strict";import test from"node:test";import{inSubnet,isPrivateIpv4,normalizeDevice,parseLinuxNeighbors,requirePrivateSubnet}from"../src/network.mjs";import{topologyGraph}from"../src/report.mjs";
+test("restricts discovery to explicit private IPv4 subnets",()=>{assert.equal(requirePrivateSubnet("192.168.1.0/24").prefix,24);assert.equal(isPrivateIpv4("8.8.8.8"),false);assert.throws(()=>requirePrivateSubnet("8.8.8.0/24"),/restricted/);});
+test("calculates subnet membership",()=>{const subnet=requirePrivateSubnet("10.0.0.0/24");assert.equal(inSubnet("10.0.0.20",subnet),true);assert.equal(inSubnet("10.0.1.20",subnet),false);});
+test("normalizes cached devices and parses Linux neighbors",()=>{const device=normalizeDevice({ip:"192.168.1.2",mac:"AA-BB-CC-DD-EE-FF"});assert.equal(device.mac,"aa:bb:cc:dd:ee:ff");assert.equal(parseLinuxNeighbors("192.168.1.2 dev eth0 lladdr aa:bb:cc:dd:ee:ff REACHABLE").length,1);});
+test("builds a topology graph with a local subnet hub",()=>{const graph=topologyGraph([normalizeDevice({ip:"192.168.1.2"})]);assert.equal(graph.nodes[0].id,"gateway");assert.equal(graph.links.length,1);});
+test("invalid neighbor lines are safely ignored",()=>{assert.deepEqual(parseLinuxNeighbors("bad neighbor output"),[]);});
