@@ -43,3 +43,9 @@ Tests cover private-subnet restriction, subnet membership, normalization, cached
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Live Render Demo
+
+A responsive, synthetic/demo report is available at [https://lan-map.onrender.com](https://lan-map.onrender.com). The hosted view is read-only and preserves the repository's documented local-first boundaries.
+
+<!-- render-live-url:https://lan-map.onrender.com -->
