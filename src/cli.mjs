@@ -1,4 +1,11 @@
 #!/usr/bin/env node
+/*
+ * ============================================================
+ * FILE: cli.mjs
+ * PURPOSE: Implements LAN Map's command-line interface and coordinates validation, persistence, report generation, and local serving.
+ * ============================================================
+ */
+
 import {createReadStream,existsSync}from"node:fs";import{mkdir,stat}from"node:fs/promises";import{createServer}from"node:http";import{basename,dirname,extname,resolve}from"node:path";import{collectCachedNeighbors,demoDevices}from"./adapters.mjs";import{requirePrivateSubnet}from"./network.mjs";import{LanStore}from"./store.mjs";import{writeReport}from"./report.mjs";
 const usage=`LAN Map — defensive cached-neighbor visualization\n\nUsage:\n  lan-map collect --subnet 192.168.1.0/24 [--demo] [--db PATH] [--out reports/network]\n  lan-map devices [--db PATH]\n  lan-map serve <report-directory> [--port 4045]`;
 function parse(args){const values=new Map(),flags=new Set(),positional=[];for(let i=0;i<args.length;i+=1){const token=args[i];if(token==="--")continue;if(!token.startsWith("--")){positional.push(token);continue;}if(token==="--demo"){flags.add(token);continue;}const[key,inline]=token.split("=",2);values.set(key,inline??args[++i]);}return{values,flags,positional};}const get=(input,key,fallback)=>input.values.get(key)??fallback;const print=data=>process.stdout.write(`${JSON.stringify(data,null,2)}\n`);

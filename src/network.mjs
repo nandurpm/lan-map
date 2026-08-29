@@ -1,3 +1,10 @@
+/*
+ * ============================================================
+ * FILE: network.mjs
+ * PURPOSE: Validates network observations and derives LAN Map's device, manufacturer, and topology summaries.
+ * ============================================================
+ */
+
 import { createHash } from "node:crypto";
 const OUI_MANUFACTURERS=new Map([["00:1b:21","Intel"],["00:1c:b3","Apple"],["18:65:90","Apple"],["ac:bc:32","Apple"],["28:cf:da","Apple"],["f4:f5:e8","Google"],["3c:5a:b4","Google"],["00:17:88","Philips"],["b8:27:eb","Raspberry Pi"],["dc:a6:32","Raspberry Pi"],["00:1a:11","Cisco"],["00:1e:bd","Cisco"]]);
 export function manufacturerFromMac(mac){const normalized=String(mac??"").toLowerCase().replace(/-/g,":");if(!/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/.test(normalized))return"Unknown / not exposed";const firstOctet=Number.parseInt(normalized.slice(0,2),16);if((firstOctet&2)===2)return"Locally administered / randomized";return OUI_MANUFACTURERS.get(normalized.slice(0,8))??"Unknown manufacturer";}

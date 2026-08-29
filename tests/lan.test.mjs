@@ -1,3 +1,10 @@
+/*
+ * ============================================================
+ * FILE: lan.test.mjs
+ * PURPOSE: Exercises LAN Map's domain behavior, validation, persistence, reporting, and safety boundaries with the Node.js test runner.
+ * ============================================================
+ */
+
 import assert from"node:assert/strict";import test from"node:test";import{inSubnet,isPrivateIpv4,manufacturerFromMac,normalizeDevice,parseLinuxNeighbors,requirePrivateSubnet}from"../src/network.mjs";import{manufacturerGroups,reportHtml,topologyGraph}from"../src/report.mjs";
 test("restricts discovery to explicit private IPv4 subnets",()=>{assert.equal(requirePrivateSubnet("192.168.1.0/24").prefix,24);assert.equal(isPrivateIpv4("8.8.8.8"),false);assert.throws(()=>requirePrivateSubnet("8.8.8.0/24"),/restricted/);});
 test("calculates subnet membership",()=>{const subnet=requirePrivateSubnet("10.0.0.0/24");assert.equal(inSubnet("10.0.0.20",subnet),true);assert.equal(inSubnet("10.0.1.20",subnet),false);});
