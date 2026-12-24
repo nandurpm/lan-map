@@ -46,7 +46,7 @@ MIT. See [LICENSE](LICENSE).
 
 ## Live Render Demo
 
-A responsive, synthetic/demo report is available at [https://lan-map.onrender.com](https://lan-map.onrender.com). The hosted view is read-only and preserves the repository's documented local-first boundaries.
+A responsive, synthetic/demo report is available at [https://lan-map.onrender.com](https://lan-map.onrender.com). The hosted view is read-only and serves only the bundled fictional fixture. It does not read reports, SQLite files, or neighbor caches. Local HTML exports limit visible historical records to the selected subnet and the chosen simulated or collected mode; the original local history remains intact. The loopback report server serves only the two named report files and rejects symbolic links.
 
 <!-- render-live-url:https://lan-map.onrender.com -->
 
