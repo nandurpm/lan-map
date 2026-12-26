@@ -1,57 +1,51 @@
-import { spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
-import { access, readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { normalizeDevice } from './network.mjs';
+import { reportData, reportHtml } from './report.mjs';
 
-const root = resolve('reports');
-const port = Number(process.env.PORT || 4080);
 const fullViewportCss = '<style id="render-full-viewport">html,body{width:100%;min-height:100%;margin:0}body{min-height:100vh}main,.wrap,.app,.container{max-width:none;box-sizing:border-box}@media(max-width:640px){body{min-width:0;overflow-x:hidden}}</style>';
 
-function runDemo() {
-  return new Promise((resolveRun, reject) => {
-    const child = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'demo', '--silent'], { stdio: 'inherit' });
-    child.on('error', error => reject(new Error(`Unable to generate the demonstration report: ${error.message}`)));
-    child.on('close', code => code === 0 ? resolveRun() : reject(new Error(`Demo report generation exited with code ${code}.`)));
-  });
+export async function buildDemoAssets() {
+  // Bundled fiction only. Never read reports/, SQLite or the OS neighbor cache.
+  const fixture = JSON.parse(await readFile(new URL('../fixtures/demo-network.json', import.meta.url), 'utf8'));
+  const generatedAt = '2026-01-01T00:00:00.000Z';
+  const devices = fixture.map(raw => ({
+    ...normalizeDevice(raw, 'simulated-demo'),
+    first_seen: generatedAt,
+    last_seen: generatedAt,
+    latency_ms: null,
+  }));
+  const input = { subnet: '192.168.1.0/24', devices, generatedAt };
+  const html = reportHtml(input).replace('</head>', `${fullViewportCss}</head>`)
+    .replace('<h1>LAN Map</h1>', '<h1>LAN Map — Simulated demo</h1>');
+  return {
+    html,
+    json: JSON.stringify(reportData(input), null, 2) + '\n',
+  };
 }
 
-async function findHtml(folder) {
-  let entries = [];
-  try { entries = await readdir(folder, { withFileTypes: true }); } catch { return null; }
-  for (const entry of entries) {
-    const candidate = join(folder, entry.name);
-    if (entry.isDirectory()) { const found = await findHtml(candidate); if (found) return found; }
-    if (entry.isFile() && ['.html', '.htm'].includes(extname(entry.name).toLowerCase())) return candidate;
-  }
-  return null;
+export function demoResponse(assets, method, path) {
+  if (method !== 'GET' && method !== 'HEAD') return { status: 405, type: 'text/plain', body: 'Method not allowed' };
+  if (path === '/' || path === '/lan-map-report.html') return { status: 200, type: 'text/html; charset=utf-8', body: assets.html };
+  if (path === '/lan-map-report.json') return { status: 200, type: 'application/json; charset=utf-8', body: assets.json };
+  return { status: 404, type: 'text/plain', body: 'Report asset not found' };
 }
 
-function contentType(file) {
-  return { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }[extname(file).toLowerCase()] || 'application/octet-stream';
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 4080);
+  const host = process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1';
+  const assets = await buildDemoAssets();
+  createServer((request, response) => {
+    const pathname = new URL(request.url || '/', 'http://localhost').pathname;
+    const result = demoResponse(assets, request.method, pathname);
+    response.writeHead(result.status, {
+      'Content-Type': result.type,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...(result.status === 405 ? { Allow: 'GET, HEAD' } : {}),
+    });
+    response.end(request.method === 'HEAD' ? undefined : result.body);
+  }).listen(port, host, () => console.log(JSON.stringify({ port, mode: 'synthetic-demo-report-host' })));
 }
-
-await runDemo();
-const entry = await findHtml(root);
-if (!entry) throw new Error('No generated HTML report was found under reports/.');
-const entryDir = dirname(entry);
-
-createServer(async (request, response) => {
-  const pathname = new URL(request.url || '/', 'http://localhost').pathname;
-  const file = pathname === '/' ? entry : resolve(entryDir, basename(pathname));
-  if (!file.startsWith(`${entryDir}/`)) { response.writeHead(403); response.end('Forbidden'); return; }
-  try {
-    await access(file);
-    if (['.html', '.htm'].includes(extname(file).toLowerCase())) {
-      const source = await readFile(file, 'utf8');
-      const html = source.includes('</head>') ? source.replace('</head>', `${fullViewportCss}</head>`) : `${fullViewportCss}${source}`;
-      response.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-store' });
-      response.end(html);
-      return;
-    }
-    response.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-store' });
-    createReadStream(file).pipe(response);
-  } catch {
-    response.writeHead(404); response.end('Report asset not found');
-  }
-}).listen(port, '0.0.0.0', () => console.log(JSON.stringify({ port, mode: 'synthetic-demo-report-host', entry: entry.replace(process.cwd(), '.') })));

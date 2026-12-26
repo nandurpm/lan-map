@@ -13,7 +13,7 @@
     "demo": "node src/cli.mjs collect --demo --subnet 192.168.1.0/24 --db reports/demo.sqlite --out reports/demo",
     "serve": "node src/cli.mjs serve",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check src/*.mjs",
+    "check": "node --check src/adapters.mjs && node --check src/cli.mjs && node --check src/network.mjs && node --check src/render.mjs && node --check src/report.mjs && node --check src/store.mjs",
     "start": "node src/render.mjs"
   },
   "engines": {
